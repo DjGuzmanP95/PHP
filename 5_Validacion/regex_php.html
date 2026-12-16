@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expresiones regulares en PHP</title>
+<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}code,pre{background:#eef;color:#111}pre{padding:12px;overflow-x:auto}</style>
+</head>
+<body>
+<h1>Expresiones regulares en PHP</h1>
+<p>PHP usa las funciones <code>preg_*</code>. El patrón va en una cadena, entre delimitadores (<code>/</code> o <code>#</code>) y con los modificadores al final. Usa comillas simples. Si el patrón contiene <code>/</code>, es más cómodo delimitar con <code>#</code>.</p><h2>Funciones</h2><table><tr><th>Función</th><th>Para qué sirve</th><th>Devuelve</th></tr><tr><td><code>preg_match</code></td><td>Busca la primera coincidencia</td><td><code>1, 0 o false</code></td></tr><tr><td><code>preg_match_all</code></td><td>Busca todas</td><td><code>Número o false</code></td></tr><tr><td><code>preg_replace</code></td><td>Sustituye</td><td><code>Texto nuevo o null</code></td></tr><tr><td><code>preg_replace_callback</code></td><td>Sustituye usando una función</td><td><code>Texto nuevo o null</code></td></tr><tr><td><code>preg_split</code></td><td>Trocea por un patrón</td><td><code>Array o false</code></td></tr><tr><td><code>preg_grep</code></td><td>Filtra un array</td><td><code>Array o false</code></td></tr><tr><td><code>preg_quote</code></td><td>Escapa símbolos especiales</td><td><code>Texto</code></td></tr><tr><td><code>preg_last_error_msg</code></td><td>Explica el último error (PHP 8)</td><td><code>Texto</code></td></tr></table><h2>Validar y capturar</h2><pre><code>&lt;?php
+if (preg_match(&#x27;/^\d{8}[A-Za-z]$/&#x27;, &#x27;12345678Z&#x27;) === 1) {
+    echo &quot;Formato correcto&quot;;
+}
+
+preg_match(&#x27;#^(?&lt;dia&gt;\d{2})/(?&lt;mes&gt;\d{2})/(?&lt;anio&gt;\d{4})$#&#x27;, &#x27;17/12/2026&#x27;, $partes);
+echo $partes[&#x27;anio&#x27;];          // 2026
+echo $partes[1];               // 17</code></pre><h2>Buscar todas</h2><pre><code>&lt;?php
+$total = preg_match_all(&#x27;/\d+/&#x27;, &#x27;Aula 12, piso 3&#x27;, $res);
+echo $total;                   // 2
+print_r($res[0]);              // 12 y 3</code></pre><h2>Sustituir</h2><pre><code>&lt;?php
+echo preg_replace(&#x27;/\s+/&#x27;, &#x27; &#x27;, &#x27;hola     mundo&#x27;);          // hola mundo
+echo preg_replace(&#x27;/(\w+) (\w+)/&#x27;, &#x27;$2, $1&#x27;, &#x27;Ana Ruiz&#x27;);   // Ruiz, Ana
+
+echo preg_replace_callback(&#x27;/\d+/&#x27;, function ($m) {
+    return $m[0] * 2;
+}, &#x27;3 y 5&#x27;);                   // 6 y 10</code></pre><h2>Trocear, filtrar y escapar</h2><pre><code>&lt;?php
+print_r(preg_split(&#x27;/[,;]\s*/&#x27;, &#x27;uno, dos;tres&#x27;));          // uno, dos, tres
+print_r(preg_grep(&#x27;/^\d+$/&#x27;, [&#x27;10&#x27;, &#x27;a&#x27;, &#x27;25&#x27;]));           // 10 y 25 (conserva las claves)
+echo preg_quote(&#x27;3.5€ (oferta)&#x27;, &#x27;/&#x27;);                      // 3\.5€ \(oferta\)</code></pre><h2>Formulario completo (validar.php)</h2><pre><code>&lt;?php
+$errores = [];
+if ($_SERVER[&#x27;REQUEST_METHOD&#x27;] === &#x27;POST&#x27;) {
+    $nombre = trim($_POST[&#x27;nombre&#x27;] ?? &#x27;&#x27;);
+    $clave  = $_POST[&#x27;clave&#x27;] ?? &#x27;&#x27;;
+
+    if (!preg_match(&#x27;/^\p{L}+( \p{L}+)?$/u&#x27;, $nombre)) {
+        $errores[] = &#x27;El nombre debe tener una o dos palabras&#x27;;
+    }
+    if (!preg_match(&#x27;/^(?=.*[A-Za-z])(?=.*\d).{8,12}$/&#x27;, $clave)) {
+        $errores[] = &#x27;La clave debe tener de 8 a 12 caracteres, con letra y número&#x27;;
+    }
+    if (empty($errores)) {
+        echo &#x27;&lt;p&gt;Todo correcto, &#x27; . htmlspecialchars($nombre) . &#x27;&lt;/p&gt;&#x27;;
+    }
+}
+foreach ($errores as $error) {
+    echo &#x27;&lt;p&gt;&#x27; . $error . &#x27;&lt;/p&gt;&#x27;;
+}
+?&gt;
+&lt;form method=&quot;post&quot; action=&quot;&quot;&gt;
+    Nombre: &lt;input type=&quot;text&quot; name=&quot;nombre&quot;&gt;
+    Clave: &lt;input type=&quot;password&quot; name=&quot;clave&quot;&gt;
+    &lt;input type=&quot;submit&quot; value=&quot;Enviar&quot;&gt;
+&lt;/form&gt;</code></pre><h2>Errores típicos</h2><ul><li>Olvidar los delimitadores.</li><li>Usar el modificador <code>g</code>: en PHP se usa <code>preg_match_all</code>.</li><li>Olvidar <code>^</code> y <code>$</code> al validar.</li><li>Olvidar <code>u</code> con tildes y ñ.</li><li>Validar solo en JavaScript: el servidor debe validar siempre.</li></ul><p>Los ficheros PHP necesitan un servidor (por ejemplo XAMPP) para ejecutarse.</p>
+</body>
+</html>
